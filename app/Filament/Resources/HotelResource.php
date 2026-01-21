@@ -9,14 +9,32 @@ use Filament\Forms\Form;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
+use Filament\Navigation\NavigationItem; // Required for custom sidebar links
 
 class HotelResource extends Resource
 {
     protected static ?string $model = Hotel::class;
 
-    protected static ?string $navigationIcon = 'heroicon-o-building-office-2'; // Changed to a hotel-like icon
+    protected static ?string $navigationIcon = 'heroicon-o-building-office-2';
 
-    // --- FORM: This is what you use to CREATE or EDIT a hotel ---
+    // --- SIDEBAR FORCE: This ensures the link appears even if auto-discovery fails ---
+    public static function getNavigationItems(): array
+{
+    return [
+        NavigationItem::make('Hotels')
+            ->group('Management')
+            ->icon('heroicon-o-building-office-2')
+            ->isActiveWhen(fn (): bool => request()->routeIs('filament.admin.resources.hotels.index'))
+            ->url(static::getUrl('index')),
+
+        NavigationItem::make('Hotel Analytics')
+            ->group('Management')
+            ->icon('heroicon-o-presentation-chart-line')
+            ->isActiveWhen(fn (): bool => request()->routeIs('filament.admin.resources.hotels.dashboard'))
+            ->url(static::getUrl('dashboard')),
+    ];
+}
+
     public static function form(Form $form): Form
     {
         return $form
@@ -57,7 +75,6 @@ class HotelResource extends Resource
             ]);
     }
 
-    // --- TABLE: This is what you see on the LIST page ---
     public static function table(Table $table): Table
     {
         return $table
@@ -88,9 +105,7 @@ class HotelResource extends Resource
                     ->label('Best Today')
                     ->boolean(),
             ])
-            ->filters([
-                //
-            ])
+            ->filters([])
             ->actions([
                 Tables\Actions\EditAction::make(),
                 Tables\Actions\DeleteAction::make(),
@@ -104,9 +119,7 @@ class HotelResource extends Resource
 
     public static function getRelations(): array
     {
-        return [
-            //
-        ];
+        return [];
     }
 
     public static function getPages(): array
@@ -115,6 +128,8 @@ class HotelResource extends Resource
             'index' => Pages\ListHotels::route('/'),
             'create' => Pages\CreateHotel::route('/create'),
             'edit' => Pages\EditHotel::route('/{record}/edit'),
+            // This route must exist for the sidebar link to function
+            'dashboard' => Pages\HotelDashboard::route('/analytics'),
         ];
     }
 }
