@@ -9,7 +9,11 @@ use Filament\Forms\Form;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
-use Filament\Navigation\NavigationItem; // Required for custom sidebar links
+use Filament\Tables\Actions\Action;
+use Filament\Tables\Actions\ActionGroup;
+use Filament\Navigation\NavigationItem;
+use Filament\Notifications\Notification;
+use Filament\Support\Colors\Color;
 
 class HotelResource extends Resource
 {
@@ -17,98 +21,261 @@ class HotelResource extends Resource
 
     protected static ?string $navigationIcon = 'heroicon-o-building-office-2';
 
-    // --- SIDEBAR FORCE: This ensures the link appears even if auto-discovery fails ---
+    /**
+     * Sidebar navigation items.
+     */
     public static function getNavigationItems(): array
-{
-    return [
-        NavigationItem::make('Hotels')
-            ->group('Management')
-            ->icon('heroicon-o-building-office-2')
-            ->isActiveWhen(fn (): bool => request()->routeIs('filament.admin.resources.hotels.index'))
-            ->url(static::getUrl('index')),
+    {
+        return [
+            NavigationItem::make('Hotels')
+                ->group('Management')
+                ->icon('heroicon-o-building-office-2')
+                ->isActiveWhen(fn (): bool => request()->routeIs('filament.admin.resources.hotels.index'))
+                ->url(static::getUrl('index')),
 
-        NavigationItem::make('Hotel Analytics')
-            ->group('Management')
-            ->icon('heroicon-o-presentation-chart-line')
-            ->isActiveWhen(fn (): bool => request()->routeIs('filament.admin.resources.hotels.dashboard'))
-            ->url(static::getUrl('dashboard')),
-    ];
-}
+            NavigationItem::make('Hotel Analytics')
+                ->group('Management')
+                ->icon('heroicon-o-presentation-chart-line')
+                ->isActiveWhen(fn (): bool => request()->routeIs('filament.admin.resources.hotels.dashboard'))
+                ->url(static::getUrl('dashboard')),
+        ];
+    }
 
+    /**
+     * Form schema for creating and editing hotels.
+     */
     public static function form(Form $form): Form
     {
         return $form
             ->schema([
-                Forms\Components\Section::make('Hotel Details')
+                Forms\Components\Grid::make(3)
                     ->schema([
-                        Forms\Components\TextInput::make('name')
-                            ->required()
-                            ->maxLength(255),
+                        // Main content column
+                        Forms\Components\Group::make()
+                            ->schema([
+                                Forms\Components\Section::make('Property Information')
+                                    ->description('Identify the property and its exact location.')
+                                    ->schema([
+                                        Forms\Components\TextInput::make('name')
+                                            ->required()
+                                            ->maxLength(255)
+                                            ->placeholder('e.g. Hotel Siem Reap'),
 
-                        Forms\Components\TextInput::make('location')
-                            ->required()
-                            ->maxLength(255),
+                                        Forms\Components\TextInput::make('location')
+                                            ->required() // Mandatory for app mapping
+                                            ->maxLength(255)
+                                            ->prefixIcon('heroicon-m-map-pin')
+                                            ->placeholder('Phnom Penh, Cambodia'),
 
-                        Forms\Components\TextInput::make('price')
-                            ->numeric()
-                            ->prefix('$')
-                            ->required(),
+                                        Forms\Components\Textarea::make('description')
+                                            ->label('Property Overview')
+                                            ->required() // Mandatory for app detail screen
+                                            ->placeholder('Enter detailed description for Flutter app...')
+                                            ->rows(4)
+                                            ->columnSpanFull(),
+                                    ])
+                                    ->columns(2),
 
-                        Forms\Components\TextInput::make('rating')
-                            ->numeric()
-                            ->default(0.0)
-                            ->minValue(0)
-                            ->maxValue(5)
-                            ->step(0.1),
+                                // Room Management Repeater
+                                Forms\Components\Section::make('Room Management')
+                                    ->description('Define room types, beds, and bathrooms for booking.')
+                                    ->schema([
+                                        Forms\Components\Repeater::make('rooms')
+                                            ->schema([
+                                                Forms\Components\TextInput::make('room_type')
+                                                    ->label('Room Name')
+                                                    ->required()
+                                                    ->placeholder('e.g. Deluxe Suite')
+                                                    ->columnSpan(2),
 
-                        Forms\Components\TextInput::make('image_url')
-                            ->url()
-                            ->placeholder('https://images.unsplash.com/...')
-                            ->columnSpanFull(),
+                                                Forms\Components\Select::make('bed_configuration')
+                                                    ->options([
+                                                        'single' => 'Single Bed',
+                                                        'double' => 'Double Bed',
+                                                        'queen' => 'Queen Bed',
+                                                        'king' => 'King Bed',
+                                                        'twin' => 'Twin Beds',
+                                                    ])
+                                                    ->required(),
 
-                        Forms\Components\Toggle::make('is_popular')
-                            ->label('Most Popular Hotel'),
+                                                // New Inventory Details
+                                                Forms\Components\TextInput::make('beds')
+                                                    ->label('Bed Count')
+                                                    ->numeric()
+                                                    ->default(1)
+                                                    ->prefixIcon('heroicon-m-stop'),
 
-                        Forms\Components\Toggle::make('is_best_today')
-                            ->label('Best Today Selection'),
-                    ])->columns(2),
+                                                Forms\Components\TextInput::make('bathrooms')
+                                                    ->label('Bathroom Count')
+                                                    ->numeric()
+                                                    ->default(1)
+                                                    ->prefixIcon('heroicon-m-sparkles'),
+
+                                                Forms\Components\TextInput::make('price')
+                                                    ->numeric()
+                                                    ->prefix('$')
+                                                    ->required()
+                                                    ->default(0),
+
+                                                Forms\Components\TextInput::make('count')
+                                                    ->label('Total Rooms')
+                                                    ->numeric()
+                                                    ->default(1)
+                                                    ->required(),
+                                            ])
+                                            ->columns(3)
+                                            ->minItems(1)
+                                            ->collapsible()
+                                            ->cloneable()
+                                            ->itemLabel(fn (array $state): ?string => $state['room_type'] ?? null),
+                                    ]),
+                            ])
+                            ->columnSpan(2),
+
+                        // Sidebar column
+                        Forms\Components\Group::make()
+                            ->schema([
+                                Forms\Components\Section::make('App Visibility')
+                                    ->schema([
+                                        Forms\Components\Toggle::make('is_popular')
+                                            ->label('Featured Popular')
+                                            ->onIcon('heroicon-s-star')
+                                            ->offIcon('heroicon-o-star')
+                                            ->onColor('success'),
+
+                                        Forms\Components\Toggle::make('is_best_today')
+                                            ->label('Best Today Deal')
+                                            ->onIcon('heroicon-s-fire')
+                                            ->offIcon('heroicon-o-fire')
+                                            ->onColor('warning'),
+                                    ]),
+
+                                Forms\Components\Section::make('Media & Quality')
+                                    ->schema([
+                                        Forms\Components\TextInput::make('rating')
+                                            ->numeric()
+                                            ->default(0.0)
+                                            ->step(0.1)
+                                            ->suffixIcon('heroicon-m-star'),
+
+                                        Forms\Components\TextInput::make('image_url')
+                                            ->label('Thumbnail URL')
+                                            ->required() // Mandatory for app UI list
+                                            ->url()
+                                            ->suffixIcon('heroicon-m-photo'),
+                                    ]),
+
+                                // Categorized Facilities
+                                Forms\Components\Section::make('Hotel Facilities')
+                                    ->description('Group amenities as seen in mobile app categories.')
+                                    ->schema([
+                                        Forms\Components\Repeater::make('amenities')
+                                            ->schema([
+                                                Forms\Components\Select::make('category')
+                                                    ->options([
+                                                        'Food and Drink' => 'Food and Drink',
+                                                        'Transportation' => 'Transportation',
+                                                        'General' => 'General',
+                                                        'Hotel Service' => 'Hotel Service',
+                                                        'Business Facilities' => 'Business Facilities',
+                                                        'Nearby Facilities' => 'Nearby Facilities',
+                                                        'Kids' => 'Kids',
+                                                        'Connectivity' => 'Connectivity',
+                                                        'Public Facilities' => 'Public Facilities',
+                                                    ])
+                                                    ->placeholder('Select Category'),
+
+                                                Forms\Components\TagsInput::make('items')
+                                                    ->label('Facility Items')
+                                                    ->placeholder('Add item (e.g. WiFi, Pool)'),
+                                            ])
+                                            ->columns(1)
+                                            ->collapsible()
+                                            ->cloneable()
+                                            ->itemLabel(fn (array $state): ?string => $state['category'] ?? 'New Category'),
+                                    ]),
+                            ])
+                            ->columnSpan(1),
+                    ]),
             ]);
     }
 
+    /**
+     * Table schema for listing hotels.
+     */
     public static function table(Table $table): Table
     {
         return $table
             ->columns([
                 Tables\Columns\ImageColumn::make('image_url')
-                    ->label('Preview')
-                    ->circular(),
+                    ->label('Thumb')
+                    ->circular()
+                    ->size(40),
 
                 Tables\Columns\TextColumn::make('name')
+                    ->weight('bold')
+                    ->searchable()
                     ->sortable()
-                    ->searchable(),
-
-                Tables\Columns\TextColumn::make('location')
-                    ->searchable(),
+                    ->description(fn (Hotel $record): string => $record->location),
 
                 Tables\Columns\TextColumn::make('price')
                     ->money('usd')
-                    ->sortable(),
+                    ->label('Starting Price')
+                    ->description('Based on first room type')
+                    ->color(Color::Orange)
+                    ->weight('black'),
+
+                Tables\Columns\TextColumn::make('total_value')
+                    ->label('Total Value')
+                    ->money('usd')
+                    ->getStateUsing(function (Hotel $record): float {
+                        return collect($record->rooms)->sum(fn ($room) =>
+                            (float) ($room['price'] ?? 0) * (int) ($room['count'] ?? 0)
+                        );
+                    })
+                    ->color(Color::Green)
+                    ->weight('bold'),
 
                 Tables\Columns\TextColumn::make('rating')
+                    ->numeric(decimalPlaces: 1)
+                    ->badge()
+                    ->color(fn (string $state): string => match (true) {
+                        $state >= 4.5 => 'success',
+                        $state >= 3.0 => 'warning',
+                        default => 'danger',
+                    })
                     ->sortable(),
 
                 Tables\Columns\IconColumn::make('is_popular')
                     ->label('Popular')
-                    ->boolean(),
+                    ->boolean()
+                    ->alignCenter(),
 
                 Tables\Columns\IconColumn::make('is_best_today')
-                    ->label('Best Today')
-                    ->boolean(),
+                    ->label('Deal')
+                    ->boolean()
+                    ->alignCenter(),
             ])
             ->filters([])
             ->actions([
-                Tables\Actions\EditAction::make(),
-                Tables\Actions\DeleteAction::make(),
+                ActionGroup::make([
+                    Tables\Actions\EditAction::make(),
+                    Action::make('select_for_preview')
+                        ->label('Launch Preview')
+                        ->icon('heroicon-o-presentation-chart-line')
+                        ->color('success')
+                        ->action(function (Hotel $record) {
+                            Hotel::where('is_currently_previewed', true)->update(['is_currently_previewed' => false]);
+                            $record->update(['is_currently_previewed' => true]);
+
+                            Notification::make()
+                                ->title('Preview Synchronized')
+                                ->body("{$record->name} is now live.")
+                                ->success()
+                                ->send();
+                        }),
+                    Tables\Actions\DeleteAction::make(),
+                ])->icon('heroicon-m-ellipsis-vertical'),
             ])
             ->bulkActions([
                 Tables\Actions\BulkActionGroup::make([
@@ -128,7 +295,6 @@ class HotelResource extends Resource
             'index' => Pages\ListHotels::route('/'),
             'create' => Pages\CreateHotel::route('/create'),
             'edit' => Pages\EditHotel::route('/{record}/edit'),
-            // This route must exist for the sidebar link to function
             'dashboard' => Pages\HotelDashboard::route('/analytics'),
         ];
     }

@@ -16,4 +16,12 @@ class EditHotel extends EditRecord
             Actions\DeleteAction::make(),
         ];
     }
+
+    /**
+     * Redirects to the list table after saving changes.
+     */
+    protected function getRedirectUrl(): string
+    {
+        return $this->getResource()::getUrl('index');
+    }
 }

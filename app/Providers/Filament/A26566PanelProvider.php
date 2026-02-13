@@ -28,9 +28,18 @@ class A26566PanelProvider extends PanelProvider
             ->path('admin')
             ->brandName('Neaktep')
             ->login()
+
+            // --- GLOBAL DESIGN SYSTEM UPGRADE ---
             ->colors([
-                'primary' => Color::Amber,
+                'primary' => Color::Orange, // Matches your orange branding
+                'gray' => Color::Slate,    // Professional cool-gray for dark mode
             ])
+            ->font('Inter')               // Clean, modern typography
+            ->sidebarCollapsibleOnDesktop() // Professional collapsible menu
+            ->maxContentWidth('full')      // Removes empty side space
+            ->databaseNotifications()      // Enables the bell icon in the top bar
+            // ------------------------------------
+
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\\Filament\\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\\Filament\\Pages')
             ->pages([
@@ -39,7 +48,8 @@ class A26566PanelProvider extends PanelProvider
             ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\\Filament\\Widgets')
             ->widgets([
                 Widgets\AccountWidget::class,
-                Widgets\FilamentInfoWidget::class,
+                // We keep this hidden for now to focus on your custom stats
+                // Widgets\FilamentInfoWidget::class,
             ])
             ->middleware([
                 EncryptCookies::class,
