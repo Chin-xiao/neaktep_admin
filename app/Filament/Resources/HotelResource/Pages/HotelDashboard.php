@@ -46,10 +46,56 @@ protected function getViewData(): array
      */
     public function sendNotification(): void
     {
-        Notification::make()
-            ->title('Update Pushed to Flutter App')
-            ->body('The selected hotel has been synchronized with the mobile app.')
-            ->success()
-            ->send();
+        $previewHotel = \App\Models\Hotel::where('is_currently_previewed', true)->first()
+                            ?? \App\Models\Hotel::latest()->first();
+
+        $hotelName = $previewHotel ? $previewHotel->name : 'New Update';
+
+        // 1. Get all valid FCM tokens
+        $tokens = \App\Models\User::whereNotNull('fcm_token')
+                    ->where('fcm_token', '!=', '')
+                    ->pluck('fcm_token')
+                    ->toArray();
+
+        if (empty($tokens)) {
+            Notification::make()
+                ->title('No devices registered')
+                ->body('No users have logged into the app with a valid device yet.')
+                ->warning()
+                ->send();
+            return;
+        }
+
+        try {
+            // 2. Send via Firebase Multicast
+            $messaging = app('firebase.messaging');
+            $message = \Kreait\Firebase\Messaging\CloudMessage::new()
+                ->withNotification(\Kreait\Firebase\Messaging\Notification::create(
+                    'Hot Deal Alert! 🌟',
+                    "Check out {$hotelName} on the app now!"
+                ))
+                ->withData([
+                    'type' => 'hotel_alert',
+                    'hotel_id' => $previewHotel ? (string)$previewHotel->id : ''
+                ]);
+
+            $report = $messaging->sendMulticast($message, $tokens);
+
+            $successCount = $report->successes()->count();
+            $failureCount = $report->failures()->count();
+
+            Notification::make()
+                ->title("Pushed to {$successCount} devices")
+                ->body($failureCount > 0 ? "({$failureCount} failed)" : "The selected hotel has been synchronized with the mobile app.")
+                ->success()
+                ->send();
+
+        } catch (\Exception $e) {
+            Notification::make()
+                ->title('Firebase Error')
+                ->body($e->getMessage())
+                ->danger()
+                ->send();
+        }
     }
 }

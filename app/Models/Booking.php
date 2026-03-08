@@ -2,23 +2,46 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Booking extends Model
 {
-    protected $fillable = ['user_id', 'hotel_id', 'check_in', 'check_out', 'total_price', 'status'];
+    use HasFactory;
 
-    // 👈 This is the "Magic" that connects Booking to Hotel
-    public function hotel()
+    // Added all necessary fields to fillable
+    protected $fillable = [
+        'user_id',
+        'hotel_id',
+        'check_in',
+        'check_out',
+        'total_price',
+        'status'
+    ];
+
+    /**
+     * Relationship to the Hotel
+     */
+    public function hotel(): BelongsTo
     {
         return $this->belongsTo(Hotel::class);
     }
 
-    public function user() {
+    /**
+     * Relationship to the User (Fixes the "Not Null" error)
+     */
+    public function user(): BelongsTo
+    {
         return $this->belongsTo(User::class);
     }
+
+    /**
+     * Casting dates ensures they work with Filament date pickers
+     */
     protected $casts = [
-    'check_in' => 'date',
-    'check_out' => 'date',
-];
+        'check_in' => 'date',
+        'check_out' => 'date',
+        'total_price' => 'decimal:2', // Ensures revenue displays with two decimals
+    ];
 }

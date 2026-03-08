@@ -65,7 +65,18 @@ class HotelResource extends Resource
                                             ->required() // Mandatory for app mapping
                                             ->maxLength(255)
                                             ->prefixIcon('heroicon-m-map-pin')
-                                            ->placeholder('Phnom Penh, Cambodia'),
+                                            ->placeholder('Phnom Penh, Cambodia')
+                                            ->columnSpanFull(),
+
+                                        Forms\Components\TextInput::make('latitude')
+                                            ->numeric()
+                                            ->maxLength(255)
+                                            ->placeholder('e.g. 11.5564'),
+
+                                        Forms\Components\TextInput::make('longitude')
+                                            ->numeric()
+                                            ->maxLength(255)
+                                            ->placeholder('e.g. 104.9282'),
 
                                         Forms\Components\Textarea::make('description')
                                             ->label('Property Overview')

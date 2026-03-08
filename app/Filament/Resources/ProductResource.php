@@ -21,8 +21,8 @@ class ProductResource extends Resource
     // This changes the icon in the sidebar (Heroicons)
     protected static ?string $navigationIcon = 'heroicon-o-shopping-cart';
 
-    // This changes the text shown in the left sidebar menu
-    protected static ?string $navigationLabel = 'My Products';
+    // Hide from sidebar navigation
+    protected static bool $shouldRegisterNavigation = false;
 
     // This changes the title shown at the top of the page and breadcrumbs
     protected static ?string $breadcrumb = 'Products';

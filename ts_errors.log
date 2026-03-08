@@ -1,0 +1,3 @@
+resources/js/layouts/auth/auth-card-layout.tsx(12,10): error TS2305: Module '"@/routes"' has no exported member 'home'.
+resources/js/layouts/auth/auth-simple-layout.tsx(3,10): error TS2305: Module '"@/routes"' has no exported member 'home'.
+resources/js/layouts/auth/auth-split-layout.tsx(5,10): error TS2305: Module '"@/routes"' has no exported member 'home'.

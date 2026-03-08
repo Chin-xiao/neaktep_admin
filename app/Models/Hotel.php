@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 class Hotel extends Model
 {
     protected $fillable = [
-        'name', 'location', 'image_url', 'price', 'rating',
+        'name', 'location', 'latitude', 'longitude', 'image_url', 'price', 'rating',
         'description', 'amenities', 'rooms', 'room_count',
         'is_popular', 'is_best_today', 'is_currently_previewed',
     ];
@@ -36,5 +36,10 @@ class Hotel extends Model
                 });
             }
         });
+    }
+
+    public function reviews()
+    {
+        return $this->hasMany(Review::class);
     }
 }

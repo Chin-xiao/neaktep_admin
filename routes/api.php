@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\HotelController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BookingController;
+use App\Http\Controllers\UserController;
 
 /*
 |--------------------------------------------------------------------------
@@ -32,10 +33,9 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // --- User Profile & Account ---
     // Fetches the authenticated user's data
-    Route::get('/user', [AuthController::class, 'profile']);
-
-    // ✅ Method Spoofing: Flutter sends POST with _method=PUT to upload files
-    Route::put('/user/update', [AuthController::class, 'updateProfile']);
+    Route::match(['post', 'put'], '/user/update', [UserController::class, 'update']);
+    Route::get('/user', [UserController::class, 'show']);
+    Route::post('/user/fcm-token', [UserController::class, 'updateFcmToken']);
 
     // --- Booking Management ---
     // List all bookings for the logged-in user
@@ -65,6 +65,7 @@ Route::middleware('auth:sanctum')->group(function () {
     // --- Reviews & Ratings ---
     // Fetches reviews specifically for a hotel
     Route::get('/hotels/{id}/reviews', [HotelController::class, 'getReviews']);
+    Route::post('/hotels/{id}/reviews', [HotelController::class, 'storeReview']);
     Route::get('/hotels/{id}/rating-summary', [HotelController::class, 'getRatingSummary']);
 
     // --- Logout ---
